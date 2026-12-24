@@ -4,162 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>SC Survey — Studio SCGames4U (v2.3)</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<style>
-  :root {
-    --bg:#0f131a; --panel:#171c26; --panel-2:#1f2633; --border:#2c3547;
-    --text:#e6ebf2; --muted:#93a0b5; --accent:#e0a458; --accent-dim:rgba(224,164,88,.16);
-    --ok:#46b57d; --warn:#e05a5a; --radius:10px;
-  }
-  * { box-sizing:border-box; }
-  body { margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--text); font-size:14px; }
-  #splash { position:fixed; inset:0; z-index:400; background:radial-gradient(circle at 50% 40%,#1d2433,#0b0e14 75%); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:16px; cursor:pointer; }
-  #splash.hidden { display:none; }
-  header { background:var(--panel); border-bottom:1px solid var(--border); padding:12px 20px; display:flex; flex-wrap:wrap; gap:12px; align-items:center; position:sticky; top:0; z-index:50; }
-  .brand { display:flex; align-items:center; gap:10px; margin-right:auto; cursor:pointer; }
-  .badge { background:var(--accent-dim); color:var(--accent); border:1px solid var(--accent); padding:2px 8px; border-radius:99px; font-size:11px; font-weight:700; }
-  main { max-width:1160px; margin:0 auto; padding:20px; }
-  .card { background:var(--panel); border:1px solid var(--border); border-radius:var(--radius); padding:16px; margin-bottom:14px; }
-  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:12px; }
-  .item { background:var(--panel-2); border:1px solid var(--border); border-radius:var(--radius); padding:12px; }
-  input, select, textarea, button { font:inherit; color:var(--text); background:var(--panel-2); border:1px solid var(--border); border-radius:7px; padding:8px 10px; }
-  button { cursor:pointer; }
-  button:hover { border-color:var(--accent); }
-  .btn-primary { background:var(--accent); color:#15110b; border-color:var(--accent); font-weight:700; }
-  .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
-  .muted { color:var(--muted); font-size:12px; }
-  .tabs { display:flex; gap:6px; padding:10px 20px 0; background:var(--panel); border-bottom:1px solid var(--border); overflow-x:auto; }
-  .tabs button { border:none; background:none; color:var(--muted); padding:9px 14px; border-bottom:2px solid transparent; border-radius:0; }
-  .tabs button.active { color:var(--accent); border-bottom-color:var(--accent); font-weight:700; }
-  .hidden { display:none !important; }
-  .toast { position:fixed; bottom:18px; right:18px; background:#202938; border:1px solid var(--accent); padding:10px 14px; border-radius:8px; display:none; z-index:500; }
-  .toast.show { display:block; }
-</style>
-</head>
-<body>
-
-<div id="splash" onclick="this.classList.add('hidden')">
-  <svg width="180" height="180" viewBox="0 0 260 260">
-    <polygon points="130,14 232,68 232,182 130,244 28,182 28,68" fill="#141923" stroke="#e0a458" stroke-width="6"/>
-    <circle cx="130" cy="112" r="44" fill="rgba(224,164,88,.1)" stroke="#e0a458" stroke-width="3"/>
-    <text x="130" y="122" text-anchor="middle" font-weight="800" font-size="28" fill="#f5e6c8">SCG4U</text>
-    <text x="130" y="202" text-anchor="middle" font-weight="700" font-size="14" fill="#e0a458" letter-spacing="3">SC SURVEY</text>
-  </svg>
-  <div style="font-size:18px;font-weight:700">Cliquez sur le logo pour ouvrir SC Survey</div>
-  <div class="muted">Version v2.3 · Console GM &amp; Espace Joueur sur invitation</div>
-</div>
-
-<header>
-  <div class="brand" onclick="document.getElementById('splash').classList.remove('hidden')">
-    <strong>SC Survey</strong> <span class="badge">v2.3</span>
-    <span class="muted" id="roleLabel">Mode invité / déconnecté</span>
-  </div>
-  <div class="row">
-    <span class="muted" id="userEmail"></span>
-    <button id="btnLogout" class="hidden" onclick="signOut()">Déconnexion</button>
-  </div>
-</header>
-
-<nav class="tabs" id="navTabs">
-  <button class="active" data-view="auth">Connexion / Invitation</button>
-  <button class="hidden" data-view="gm" id="tabGm">Console GM</button>
-  <button class="hidden" data-view="player" id="tabPlayer">Espace Joueur</button>
-</nav>
-
-<main>
-  <!-- AUTH & INVITATION -->
-  <section id="view-auth" class="card">
-    <h2 style="margin-top:0">Accès SC Survey</h2>
-    <div class="grid">
-      <div class="item">
-        <h3>Connexion Game Master / Membre</h3>
-        <div class="row" style="flex-direction:column;align-items:stretch">
-          <input id="loginEmail" type="email" placeholder="Votre e-mail (ex. scgames4u@gmail.com)" />
-          <input id="loginPass" type="password" placeholder="Mot de passe" />
-          <button class="btn-primary" onclick="signInPassword()">Se connecter</button>
-        </div>
-      </div>
-      <div class="item">
-        <h3>Activer une invitation Joueur</h3>
-        <p class="muted">Entrez l'e-mail invité et le code d'invitation fourni par le Game Master.</p>
-        <div class="row" style="flex-direction:column;align-items:stretch">
-          <input id="invEmail" type="email" placeholder="E-mail invité" />
-          <input id="invCode" type="text" placeholder="Code d'invitation (ex. INV-MME-C)" />
-          <input id="invPass" type="password" placeholder="Choisir un mot de passe" />
-          <button onclick="redeemInvite()">Créer mon accès joueur</button>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- CONSOLE GM -->
-  <section id="view-gm" class="hidden">
-    <div class="card">
-      <h3 style="margin-top:0">Créer une invitation Joueur</h3>
-      <div class="row">
-        <input id="newInvEmail" type="email" placeholder="E-mail du joueur" />
-        <input id="newInvCode" type="text" placeholder="Code (ex. JOUEUR-01)" />
-        <button class="btn-primary" onclick="createInvitation()">Générer l'invitation</button>
-      </div>
-      <div id="invList" class="muted" style="margin-top:10px"></div>
-    </div>
-
-    <div class="card">
-      <h3 style="margin-top:0">Enquête : La Princesse aux Milles et une Vies</h3>
-      <label class="muted">Résumé de l'histoire</label>
-      <textarea id="gmSummary" rows="3" style="width:100%;margin-bottom:8px"></textarea>
-      <label class="muted">Notes GM</label>
-      <textarea id="gmNotes" rows="3" style="width:100%;margin-bottom:8px"></textarea>
-      <button class="btn-primary" onclick="saveEnqueteOnline()">Sauvegarder sur Supabase</button>
-    </div>
-
-    <div class="card">
-      <h3 style="margin-top:0">Énigmes (contrôle du déblocage joueur)</h3>
-      <div class="row" style="margin-bottom:10px">
-        <input id="engCode" placeholder="Code (ex. Énigme n°1)" />
-        <input id="engTitle" placeholder="Titre" />
-        <input id="engPrompt" placeholder="Énoncé" style="flex:1" />
-        <input id="engSolution" placeholder="Solution (privée GM)" />
-        <button class="btn-primary" onclick="addEnigmaOnline()">Ajouter</button>
-      </div>
-      <div id="gmEnigmas" class="grid"></div>
-    </div>
-
-    <div class="card">
-      <h3 style="margin-top:0">Demandes &amp; contacts des joueurs</h3>
-      <div id="gmSubmissions" class="grid"></div>
-    </div>
-  </section>
-
-  <!-- ESPACE JOUEUR -->
-  <section id="view-player" class="hidden">
-    <div class="card">
-      <h2 style="margin-top:0" id="plTitle">Dossier d'enquête</h2>
-      <p id="plSummary" style="white-space:pre-line"></p>
-    </div>
-    <div class="card">
-      <h3 style="margin-top:0">Énigmes débloquées</h3>
-      <div id="plEnigmas" class="grid"></div>
-    </div>
-    <div class="card">
-      <h3 style="margin-top:0">Pièces &amp; documents distribués</h3>
-      <div id="plDocs" class="grid"></div>
-    </div>
-    <div class="card">
-      <h3 style="margin-top:0">Contacter la Procureure / soumettre un indice</h3>
-      <div class="row" style="margin-bottom:8px">
-        <input id="subTarget" placeholder="Destinataire (ex. Procureure Laurie Fisse)" />
-        <input id="subMsg" placeholder="Votre message ou code trouvé..." style="flex:1" />
-        <button class="btn-primary" onclick="sendSubmission()">Envoyer</button>
-      </div>
-      <div id="plSubmissions" class="grid"></div>
-    </div>
-  </section>
-</main>
-
-<div class="toast" id="toast"></div>
-
-<script>
+  <script>
 const SUPABASE_URL = 'https://noivyabsgajcvzcxzegt.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_RfryFGqtN_3aH9ND36s7XA_LVQ0mwka';
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
@@ -211,28 +56,6 @@ async function signOut() {
   document.getElementById('roleLabel').textContent = 'Mode invité / déconnecté';
   document.getElementById('userEmail').textContent = '';
   showView('auth');
-}
-
-async function initSession() {
-  const { data: { session } } = await sb.auth.getSession();
-  if (!session?.user) return;
-  currentUser = session.user;
-  document.getElementById('userEmail').textContent = currentUser.email;
-  document.getElementById('btnLogout').classList.remove('hidden');
-
-  const { data: prof } = await sb.from('profiles').select('role').eq('id', currentUser.id).maybeSingle();
-  currentRole = prof?.role || 'player';
-  document.getElementById('roleLabel').textContent = currentRole === 'gm' ? 'Game Master (GM)' : 'Joueur invité';
-
-  if (currentRole === 'gm') {
-    document.getElementById('tabGm').classList.remove('hidden');
-    showView('gm');
-    await loadGmData();
-  } else {
-    document.getElementById('tabPlayer').classList.remove('hidden');
-    showView('player');
-    await loadPlayerData();
-  }
 }
 
 async function loadGmData() {
@@ -372,7 +195,7 @@ async function initSession() {
     return;
   }
 
-  currentRole = prof.role;
+  currentRole = String(prof.role || '').trim().toLowerCase();
   document.getElementById('roleLabel').textContent =
     currentRole === 'gm' ? 'Game Master (GM)' : 'Joueur invité';
 
@@ -389,6 +212,12 @@ async function initSession() {
   }
 }
 
+sb.auth.onAuthStateChange((_event, session) => {
+  if (session?.user) initSession();
+});
+
+window.addEventListener('DOMContentLoaded', initSession);
 </script>
+
 </body>
 </html>
