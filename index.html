@@ -350,7 +350,45 @@ async function sendSubmission() {
   loadPlayerData();
 }
 
-initSession();
+async function initSession() {
+  const { data: { session }, error: sessErr } = await sb.auth.getSession();
+  if (sessErr || !session?.user) return;
+  currentUser = session.user;
+  document.getElementById('userEmail').textContent = currentUser.email;
+  document.getElementById('btnLogout').classList.remove('hidden');
+
+  const { data: prof, error: profErr } = await sb
+    .from('profiles')
+    .select('role')
+    .eq('id', currentUser.id)
+    .maybeSingle();
+
+  if (profErr) {
+    alert('Erreur lecture profil : ' + profErr.message);
+    return;
+  }
+  if (!prof) {
+    alert('Aucun profil trouvé pour cet ID (' + currentUser.id + '). Vérifiez la table profiles.');
+    return;
+  }
+
+  currentRole = prof.role;
+  document.getElementById('roleLabel').textContent =
+    currentRole === 'gm' ? 'Game Master (GM)' : 'Joueur invité';
+
+  if (currentRole === 'gm') {
+    document.getElementById('tabGm').classList.remove('hidden');
+    document.getElementById('tabPlayer').classList.remove('hidden');
+    showView('gm');
+    await loadGmData();
+  } else {
+    document.getElementById('tabPlayer').classList.remove('hidden');
+    document.getElementById('tabGm').classList.add('hidden');
+    showView('player');
+    await loadPlayerData();
+  }
+}
+
 </script>
 </body>
 </html>
